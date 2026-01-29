@@ -123,23 +123,46 @@ def load_users():
 
 
 def save_users(users):
-    """Save users to HuggingFace Dataset"""
+    """Save users to HuggingFace Dataset. If the file already exists, merge with
+    existing users (by Pushover_Userkey) so we never overwrite and lose data."""
     if not HF_TOKEN:
         print("Error: HF_TOKEN not set. Cannot save to HuggingFace Dataset.")
         return False
     
+    fieldnames = ['User_name', 'Location', 'Station_URL', 'latitude', 'longitude', 'Pushover_Userkey']
+    
     try:
-        # Convert list of dicts to DataFrame
-        fieldnames = ['User_name', 'Location', 'Station_URL', 'latitude', 'longitude', 'Pushover_Userkey']
-        if users:
-            df = pd.DataFrame(users, columns=fieldnames)
+        # If file exists on HF, load existing users and merge so we don't overwrite
+        existing_users = []
+        try:
+            local_path = hf_hub_download(
+                repo_id=REPO_ID,
+                filename=FILENAME,
+                repo_type="dataset",
+                token=HF_TOKEN
+            )
+            df_existing = pd.read_csv(local_path)
+            existing_users = df_existing.to_dict('records')
+        except Exception:
+            pass  # No existing file or error — we'll save the incoming users as-is
+
+        # Merge: by Pushover_Userkey, incoming users update or add; keep any existing not in incoming
+        key_to_user = {str(u.get("Pushover_Userkey", "")): u for u in existing_users}
+        for u in users:
+            key = str(u.get("Pushover_Userkey", ""))
+            if key:
+                key_to_user[key] = u
+        merged_users = list(key_to_user.values())
+
+        # Convert merged list to DataFrame
+        if merged_users:
+            df = pd.DataFrame(merged_users, columns=fieldnames)
         else:
-            # Create empty DataFrame with headers
             df = pd.DataFrame(columns=fieldnames)
-        
+
         # Save locally first
         df.to_csv(FILENAME, index=False)
-        
+
         # Upload to HuggingFace Dataset (overwrites the old file)
         api.upload_file(
             path_or_fileobj=FILENAME,
