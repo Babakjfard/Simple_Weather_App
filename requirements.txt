@@ -1,6 +1,6 @@
 gradio>=4.44.0
 pandas
-huggingface_hub
+huggingface_hub<0.20.0
 python-dotenv
 openai-agents
 pytz
