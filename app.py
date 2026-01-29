@@ -550,7 +550,9 @@ def main():
     
     # Launch the application
     print("🌐 Launching application...")
-    demo.launch(share=False, inbrowser=False)
+    # For HuggingFace Spaces, share should be False (they handle hosting)
+    # But we need to allow server_name to be accessible
+    demo.launch(server_name="0.0.0.0", server_port=7860, share=False)
 
 
 if __name__ == "__main__":
