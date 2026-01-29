@@ -11,3 +11,4 @@ geopy
 pushover
 timezonefinder
 audioop-lts
+uv
