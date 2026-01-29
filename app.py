@@ -16,11 +16,14 @@ import re
 import asyncio
 
 import pandas as pd
+from apscheduler.schedulers.background import BackgroundScheduler
 from huggingface_hub import HfApi, hf_hub_download
 from dotenv import load_dotenv
 from agents import Agent, Runner
 from agents.mcp import MCPServerStdio
 import gradio as gr
+
+import backend
 
 # ============================================================================
 # SECTION 1: CONFIGURATION
@@ -529,28 +532,40 @@ def create_gradio_interface(agent, mcp_servers):
 # SECTION 9: MAIN EXECUTION
 # ============================================================================
 
+# Start BackgroundScheduler only once (Gradio has no session_state)
+_scheduler_started = False
+
+
 def main():
     """Main function to set up and launch the application"""
+    global _scheduler_started
+
     print("🚀 Starting Weather Info and Alerts Application...")
-    
+
+    # Start the alert scheduler on a background thread (only once)
+    if not _scheduler_started:
+        scheduler = BackgroundScheduler()
+        scheduler.add_job(backend.run_alert_check_workflow, "interval", hours=1)
+        scheduler.start()
+        _scheduler_started = True
+        print("📅 Alert scheduler started (runs every hour)")
+
     # Setup MCP servers
     print("📡 Setting up MCP servers...")
     mcp_servers = setup_mcp_servers()
-    
+
     # Create agent
     print("🤖 Creating weather agent...")
     agent = create_agent(mcp_servers)
     print("✅ Weather agent created successfully!")
     print("🤖 Agent has access to WeatherInfo_MCP weather tools")
-    
+
     # Create Gradio interface
     print("🎨 Creating Gradio interface...")
     demo = create_gradio_interface(agent, mcp_servers)
-    
+
     # Launch the application
     print("🌐 Launching application...")
-    # For HuggingFace Spaces, share should be False (they handle hosting)
-    # But we need to allow server_name to be accessible
     demo.launch(server_name="0.0.0.0", server_port=7860, share=False)
 
 

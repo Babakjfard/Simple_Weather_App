@@ -11,7 +11,6 @@ from datetime import datetime
 import pandas as pd
 import pytz
 import requests
-from apscheduler.schedulers.blocking import BlockingScheduler
 from geopy.geocoders import Nominatim
 from huggingface_hub import hf_hub_download
 from pushover import Client, init
@@ -351,40 +350,4 @@ def run_alert_check_workflow():
         traceback.print_exc()
 
 
-def start_scheduler():
-    """
-    Start the APScheduler to run alert checks every hour at HH:00.
-    This function blocks and runs indefinitely.
-    """
-    scheduler = BlockingScheduler()
-    
-    # Schedule the workflow to run every hour at minute 0 (HH:00)
-    scheduler.add_job(
-        run_alert_check_workflow,
-        trigger='cron',
-        minute=0,  # Run at minute 0 of every hour
-        id='hourly_alert_check',
-        name='Hourly Weather Alert Check'
-    )
-    
-    print("="*60)
-    print("Weather Alert Scheduler Started")
-    print("="*60)
-    print("Alert checks will run every hour at HH:00")
-    print("Press Ctrl+C to stop the scheduler")
-    print("="*60)
-    
-    try:
-        scheduler.start()
-    except (KeyboardInterrupt, SystemExit):
-        print("\nScheduler stopped.")
-
-
-if __name__ == "__main__":
-    # Run workflow immediately on startup, then start scheduler
-    print("Running initial alert check...")
-    run_alert_check_workflow()
-    
-    # Start scheduler for hourly runs
-    start_scheduler()
 
