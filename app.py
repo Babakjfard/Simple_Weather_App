@@ -546,14 +546,21 @@ def main():
     # Start the alert scheduler on a background thread (only once)
     if not _scheduler_started:
         scheduler = BackgroundScheduler()
-        scheduler.add_job(backend.run_alert_check_workflow, "interval", hours=1)
-        # A test job to prove it works immediately
+        # Run at the top of every hour (00 minutes) — server time is usually UTC on HuggingFace
+        scheduler.add_job(
+            backend.run_alert_check_workflow,
+            "cron",
+            minute=0,
+            id="hourly_alert_check",
+            name="Hourly Weather Alert Check",
+        )
+        # Heartbeat every minute so we can see the scheduler is alive in the log
         def tick():
             print(f"💓 Scheduler Heartbeat: Alive at {time.strftime('%H:%M:%S')}")
-        scheduler.add_job(tick, "interval", minutes=1) # Run every minute
+        scheduler.add_job(tick, "interval", minutes=1)
         scheduler.start()
         _scheduler_started = True
-        print("📅 Alert scheduler started (runs every hour)")
+        print("📅 Alert scheduler started (runs at :00 past every hour, server time)")
 
     # Setup MCP servers
     print("📡 Setting up MCP servers...")

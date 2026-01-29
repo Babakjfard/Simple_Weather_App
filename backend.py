@@ -265,6 +265,7 @@ def push_alerts(df):
         return 0
     
     sent_count = 0
+    sent_to = []  # (User_name, Location, local_time) for log summary
 
     for _, row in df.iterrows():
         try:
@@ -291,12 +292,22 @@ def push_alerts(df):
             if resp.status_code == 200:
                 print(f"Sent alert notification to {user_name} ({user_key})")
                 sent_count += 1
+                sent_to.append((
+                    row.get('User_name', 'User'),
+                    row.get('Location', ''),
+                    row.get('local_time', ''),
+                ))
             else:
                 print(f"Pushover API error for {user_name}: {resp.status_code} {resp.text}")
 
         except Exception as e:
             print(f"Error sending notification to user {row.get('User_name', 'Unknown')}: {e}")
             continue
+
+    if sent_count > 0:
+        print("\nAlert notifications sent to the following user:")
+        for name, loc, lt in sent_to:
+            print(f"  ({name}, {loc}, {lt})")
 
     return sent_count
 
