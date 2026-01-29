@@ -290,7 +290,7 @@ def push_alerts(df):
                 timeout=10,
             )
             if resp.status_code == 200:
-                print(f"Sent alert notification to {user_name} ({user_key})")
+                print(f"Sent alert notification to {user_name}")
                 sent_count += 1
                 sent_to.append((
                     row.get('User_name', 'User'),
