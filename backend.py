@@ -13,7 +13,6 @@ import pytz
 import requests
 from geopy.geocoders import Nominatim
 from huggingface_hub import hf_hub_download
-from pushover import Client, init
 from timezonefinder import TimezoneFinder
 from dotenv import load_dotenv
 
@@ -25,10 +24,9 @@ REPO_ID = os.getenv("HF_DATASET_REPO_ID", "Babak321/Weather_Alerts")
 FILENAME = "users.csv"
 HF_TOKEN = os.getenv("HF_TOKEN")
 
-# Pushover Configuration
+# Pushover Configuration (we call the API directly; no pushover package needed)
 PUSHOVER_APP_TOKEN = os.getenv("PUSHOVER_TOKEN")  # Application API Token
-if PUSHOVER_APP_TOKEN:
-    init(PUSHOVER_APP_TOKEN)
+PUSHOVER_API_URL = "https://api.pushover.net/1/messages.json"
 
 # Initialize timezone tools (shared across functions)
 _geolocator = Nominatim(user_agent="WeatherInfoAndAlerts/1.0")
@@ -267,32 +265,39 @@ def push_alerts(df):
         return 0
     
     sent_count = 0
-    
+
     for _, row in df.iterrows():
         try:
             user_name = row.get('User_name', 'User')
             alert_message = row.get('alert_message')
             user_key = row.get('Pushover_Userkey')
-            
+
             if not user_key or not alert_message:
                 print(f"Skipping row: missing user_key or alert_message")
                 continue
-            
-            # Prepend greeting to alert message
+
             full_message = f"Hello, {user_name}\n\n{alert_message}"
-            
-            # Create a client for this specific user
-            client = Client(user_key)
-            
-            # Send the message
-            client.send_message(full_message)
-            print(f"Sent alert notification to {user_name} ({user_key})")
-            sent_count += 1
-            
+
+            # Pushover API: POST with token, user, message (no pushover package)
+            resp = requests.post(
+                PUSHOVER_API_URL,
+                data={
+                    "token": PUSHOVER_APP_TOKEN,
+                    "user": user_key,
+                    "message": full_message,
+                },
+                timeout=10,
+            )
+            if resp.status_code == 200:
+                print(f"Sent alert notification to {user_name} ({user_key})")
+                sent_count += 1
+            else:
+                print(f"Pushover API error for {user_name}: {resp.status_code} {resp.text}")
+
         except Exception as e:
             print(f"Error sending notification to user {row.get('User_name', 'Unknown')}: {e}")
             continue
-    
+
     return sent_count
 
 

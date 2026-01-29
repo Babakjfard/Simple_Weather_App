@@ -8,7 +8,6 @@ pytz
 requests
 apscheduler
 geopy
-pushover
 timezonefinder
 audioop-lts
 uv
