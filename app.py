@@ -120,8 +120,8 @@ def load_users():
 
 
 def save_users(users):
-    """Save users to HuggingFace Dataset. If the file already exists, merge with
-    existing users (by Pushover_Userkey) so we never overwrite and lose data."""
+    """Save users to HuggingFace Dataset. The caller passes the full desired list
+    (e.g. after add/update/remove), and we save it as-is so removals persist."""
     if not HF_TOKEN:
         print("Error: HF_TOKEN not set. Cannot save to HuggingFace Dataset.")
         return False
@@ -129,46 +129,8 @@ def save_users(users):
     fieldnames = ['User_name', 'Location', 'Station_URL', 'latitude', 'longitude', 'Pushover_Userkey']
 
     try:
-        # If file exists on HF, load existing users and merge so we don't overwrite
-        existing_users = []
-        try:
-            local_path = hf_hub_download(
-                repo_id=REPO_ID,
-                filename=FILENAME,
-                repo_type="dataset",
-                token=HF_TOKEN,
-                force_download=True,
-            )
-            df_existing = pd.read_csv(local_path)
-            existing_users = df_existing.to_dict('records')
-        except Exception as e:
-            print(f"Save_users: could not load existing file (will merge with incoming): {e}")
-
-        def _key(u):
-            k = u.get("Pushover_Userkey")
-            if k is None or (isinstance(k, float) and pd.isna(k)):
-                k = ""
-            k = str(k).strip() if k else ""
-            if k == "nan":
-                k = ""
-            return k
-
-        # Merge: by Pushover_Userkey. Start from existing, then add/update with incoming.
-        key_to_user = {}
-        for u in existing_users:
-            key = _key(u)
-            if key:
-                key_to_user[key] = {f: u.get(f) for f in fieldnames}
-
-        for u in users:
-            key = _key(u)
-            if key:
-                key_to_user[key] = {f: u.get(f) for f in fieldnames}
-
-        merged_users = list(key_to_user.values())
-
-        if merged_users:
-            df = pd.DataFrame(merged_users, columns=fieldnames)
+        if users:
+            df = pd.DataFrame(users, columns=fieldnames)
         else:
             df = pd.DataFrame(columns=fieldnames)
 
@@ -495,7 +457,7 @@ def create_gradio_interface(agent, mcp_servers):
         gr.HTML("<h1 style='font-size: 2.5em; margin-bottom: 10px;'>Weather Info and Alerts - Using WeatherInfo_MCP</h1>")
         gr.Markdown("This app is a simple use case of [WeatherInfo_MCP](https://github.com/Babakjfard/weatherinfo_mcp). Chat with the agent about the current weather of any location inside the United States. Click **Register for Alerts** to sign up for weather alerts on your phone.")
         
-        register_btn = gr.Button("Register for Alerts", variant="secondary")
+        register_btn = gr.Button("Register for Alerts", variant="secondary", color="green")
         
         gr.HTML("<hr style='border: 1px solid #e0e0e0; margin: 20px 0;'>")
         
