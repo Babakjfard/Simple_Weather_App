@@ -316,19 +316,19 @@ async def add_user(name, location, pushover_key):
         users = load_users()
         
         # Check if user with this pushover_key already exists
-        for user in users:
-            if user.get("Pushover_Userkey") == pushover_key:
-                # Update existing user
-                user["User_name"] = name
-                user["Location"] = location
-                user["Station_URL"] = station_url
-                user["latitude"] = latitude
-                user["longitude"] = longitude
-                if save_users(users):
-                    success_msg = f"✅ User {name} updated successfully for location {location}"
-                    return success_msg, "", "", ""
-                error_msg = f"❌ Error updating user: Could not write to CSV file. Check file permissions."
-                return error_msg, name, location, pushover_key
+        #for user in users:
+        #    if user.get("Pushover_Userkey") == pushover_key:
+        #        # Update existing user
+        #        user["User_name"] = name
+        #        user["Location"] = location
+        #        user["Station_URL"] = station_url
+        #        user["latitude"] = latitude
+        #        user["longitude"] = longitude
+        #        if save_users(users):
+        #            success_msg = f"✅ User {name} updated successfully for location {location}"
+        #            return success_msg, "", "", ""
+        #        error_msg = f"❌ Error updating user: Could not write to CSV file. Check file permissions."
+        #        return error_msg, name, location, pushover_key
         
         # Add new user
         users.append({
