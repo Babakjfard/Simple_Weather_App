@@ -2,7 +2,7 @@ gradio==6.4.0
 pandas
 huggingface_hub
 python-dotenv
-agents
+openai-agents
 pytz
 requests
 apscheduler
