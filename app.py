@@ -460,13 +460,15 @@ def create_gradio_interface(agent, mcp_servers):
     
     with gr.Blocks(title="Weather Alerts - User Management") as demo:
         gr.HTML("<h1 style='font-size: 2.5em; margin-bottom: 10px;'>Weather Info and Alerts - Using WeatherInfo_MCP</h1>")
-        gr.Markdown("This app is a simple use case of [WeatherInfo_MCP](https://github.com/Babakjfard/weatherinfo_mcp). On the left you can chat with the agent about the current weather of any location inside the United States. On the right you can register to receive weather alerts on your phone by providing your name, location, and Pushover user key.")
+        gr.Markdown("This app is a simple use case of [WeatherInfo_MCP](https://github.com/Babakjfard/weatherinfo_mcp). Chat with the agent about the current weather of any location inside the United States. Click **Register for Alerts** to sign up for weather alerts on your phone.")
+        
+        register_btn = gr.Button("Register for Alerts", variant="secondary")
         
         gr.HTML("<hr style='border: 1px solid #e0e0e0; margin: 20px 0;'>")
         
-        with gr.Row():
-            # Left column - Chat interface (80% width)
-            with gr.Column(scale=4):
+        with gr.Tabs(selected=0) as main_tabs:
+            # Tab 0: Chat interface
+            with gr.Tab("Chat", id=0):
                 gr.Markdown("## Weather Information Chat - Using WeatherInfo_MCP")
                 chatbot = gr.Chatbot(
                     label="Chat",
@@ -489,13 +491,8 @@ def create_gradio_interface(agent, mcp_servers):
                 msg.submit(respond, [msg, chatbot], [msg, chatbot])
                 clear.click(lambda: [], None, chatbot, queue=False)
             
-            # Vertical separator line
-            gr.HTML("<div style='width: 1px; background-color: #e0e0e0; height: 100%; min-height: 600px;'></div>", elem_classes=["separator"])
-            
-            # Right column - User Management (20% width)
-            # Functionality 1: Add User (Section 3) | Functionality 2: Remove User (Section 4)
-            # Functionality 3: Alert Scheduling (Section 5) — background checks every hour for 12h
-            with gr.Column(scale=1):
+            # Tab 1: Register for Alerts (popout-style panel)
+            with gr.Tab("Register for Alerts", id=1):
                 gr.Markdown("## Register to receive weather alerts on your Phone")
                 gr.Markdown(description)
                 
@@ -510,7 +507,6 @@ def create_gradio_interface(agent, mcp_servers):
                 output = gr.Textbox(label="Status", interactive=False)
                 
                 # Connect buttons to functions
-                # On success, clear all fields. On error, keep original values.
                 add_button.click(
                     fn=add_user,
                     inputs=[name_input, location_input, pushover_key_input],
@@ -522,6 +518,14 @@ def create_gradio_interface(agent, mcp_servers):
                     inputs=[name_input, location_input, pushover_key_input],
                     outputs=[output, name_input, location_input, pushover_key_input]
                 )
+        
+        # Clicking "Register for Alerts" button switches to the Register tab
+        register_btn.click(
+            fn=lambda: gr.update(selected=1),
+            inputs=None,
+            outputs=[main_tabs],
+            queue=False
+        )
     
     return demo
 
