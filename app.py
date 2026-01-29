@@ -128,42 +128,56 @@ def save_users(users):
     if not HF_TOKEN:
         print("Error: HF_TOKEN not set. Cannot save to HuggingFace Dataset.")
         return False
-    
+
     fieldnames = ['User_name', 'Location', 'Station_URL', 'latitude', 'longitude', 'Pushover_Userkey']
-    
+
     try:
-        # If file exists on HF, load existing users and merge so we don't overwrite
+        # Always try to load existing users from HF first (force_download to avoid stale cache)
         existing_users = []
         try:
             local_path = hf_hub_download(
                 repo_id=REPO_ID,
                 filename=FILENAME,
                 repo_type="dataset",
-                token=HF_TOKEN
+                token=HF_TOKEN,
+                force_download=True,
             )
             df_existing = pd.read_csv(local_path)
             existing_users = df_existing.to_dict('records')
-        except Exception:
-            pass  # No existing file or error — we'll save the incoming users as-is
+        except Exception as e:
+            # No existing file or read error — we'll merge with incoming only
+            print(f"Save_users: could not load existing file (will merge with incoming): {e}")
 
-        # Merge: by Pushover_Userkey, incoming users update or add; keep any existing not in incoming
-        key_to_user = {str(u.get("Pushover_Userkey", "")): u for u in existing_users}
-        for u in users:
-            key = str(u.get("Pushover_Userkey", ""))
+        def _key(u):
+            k = u.get("Pushover_Userkey")
+            if k is None or (isinstance(k, float) and pd.isna(k)):
+                k = ""
+            k = str(k).strip() if k else ""
+            if k == "nan":
+                k = ""
+            return k
+
+        # Merge: by Pushover_Userkey. Start from existing, then add/update with incoming.
+        key_to_user = {}
+        for u in existing_users:
+            key = _key(u)
             if key:
-                key_to_user[key] = u
+                key_to_user[key] = {f: u.get(f) for f in fieldnames}
+
+        for u in users:
+            key = _key(u)
+            if key:
+                key_to_user[key] = {f: u.get(f) for f in fieldnames}
+
         merged_users = list(key_to_user.values())
 
-        # Convert merged list to DataFrame
         if merged_users:
             df = pd.DataFrame(merged_users, columns=fieldnames)
         else:
             df = pd.DataFrame(columns=fieldnames)
 
-        # Save locally first
         df.to_csv(FILENAME, index=False)
 
-        # Upload to HuggingFace Dataset (overwrites the old file)
         api.upload_file(
             path_or_fileobj=FILENAME,
             path_in_repo=FILENAME,
