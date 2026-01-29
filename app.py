@@ -105,19 +105,16 @@ def load_users():
         return []
     
     try:
-        # Download the latest CSV from the Dataset
         local_path = hf_hub_download(
             repo_id=REPO_ID,
             filename=FILENAME,
             repo_type="dataset",
             token=HF_TOKEN
         )
-        # Read CSV and convert to list of dicts
         df = pd.read_csv(local_path)
         users = df.to_dict('records')
         return users
     except Exception as e:
-        # If file doesn't exist yet or error, return empty list with proper structure
         print(f"Error loading from HuggingFace Dataset (file may not exist yet): {e}")
         return []
 
@@ -132,7 +129,7 @@ def save_users(users):
     fieldnames = ['User_name', 'Location', 'Station_URL', 'latitude', 'longitude', 'Pushover_Userkey']
 
     try:
-        # Always try to load existing users from HF first (force_download to avoid stale cache)
+        # If file exists on HF, load existing users and merge so we don't overwrite
         existing_users = []
         try:
             local_path = hf_hub_download(
@@ -145,7 +142,6 @@ def save_users(users):
             df_existing = pd.read_csv(local_path)
             existing_users = df_existing.to_dict('records')
         except Exception as e:
-            # No existing file or read error — we'll merge with incoming only
             print(f"Save_users: could not load existing file (will merge with incoming): {e}")
 
         def _key(u):
@@ -316,7 +312,7 @@ async def add_user(name, location, pushover_key):
         station_url, latitude, longitude, error = await get_station_url_and_coords(location)
         if error:
             return error, name, location, pushover_key
-        
+
         users = load_users()
         
         # Check if user with this pushover_key already exists
