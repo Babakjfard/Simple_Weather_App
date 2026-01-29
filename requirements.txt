@@ -1,0 +1,11 @@
+gradio==6.4.0
+pandas
+huggingface_hub
+python-dotenv
+agents
+pytz
+requests
+apscheduler
+geopy
+pushover
+timezonefinder
