@@ -546,6 +546,10 @@ def main():
     if not _scheduler_started:
         scheduler = BackgroundScheduler()
         scheduler.add_job(backend.run_alert_check_workflow, "interval", hours=1)
+        # A test job to prove it works immediately
+        def tick():
+            print(f"💓 Scheduler Heartbeat: Alive at {time.strftime('%H:%M:%S')}")
+        scheduler.add_job(tick, "interval", minutes=1) # Run every minute
         scheduler.start()
         _scheduler_started = True
         print("📅 Alert scheduler started (runs every hour)")
