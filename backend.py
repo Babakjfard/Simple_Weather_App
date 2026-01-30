@@ -151,13 +151,14 @@ def limit_alert_checkings(df):
     return df[mask].copy()
 
 
-def get_alerts(latitude, longitude):
+def get_alerts(latitude, longitude, location):
     """
     Get active weather alerts for a location using NWS API.
     
     Args:
         latitude: Latitude coordinate (float)
         longitude: Longitude coordinate (float)
+        location: User's saved location string (e.g. "Boston, MA") for the alert header
     
     Returns:
         str: Formatted alert message if alerts exist, None if no alerts
@@ -184,9 +185,10 @@ def get_alerts(latitude, longitude):
         alerts = alerts_data.get('features', [])
         
         if alerts:
-            # Format alert message
-            alert_lines = ["Current Weather Alerts and Notifications"]
-            alert_lines.append("=" * 40)
+            # Format alert message (include user's saved location)
+            loc_str = location if location and not (isinstance(location, float) and pd.isna(location)) else "your area"
+            alert_lines = ["Current Weather Alerts and Notifications", f"for {loc_str}"]
+            alert_lines.append("=" * 35)
             
             for alert in alerts:
                 properties = alert.get('properties', {})
@@ -199,7 +201,7 @@ def get_alerts(latitude, longitude):
             return "\n".join(alert_lines)
         else:
             #return None
-            return "Good newsNo alerts found"
+            return "Good news. No alerts found"
             
     except requests.RequestException as e:
         print(f"Error fetching alerts from NWS API: {e}")
@@ -229,7 +231,7 @@ def who_receives_alert(df):
     
     # Apply get_alerts to each row and create alert_message column
     df['alert_message'] = df.apply(
-        lambda row: get_alerts(row['latitude'], row['longitude']),
+        lambda row: get_alerts(row['latitude'], row['longitude'], row.get('Location', '')),
         axis=1
     )
     
