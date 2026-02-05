@@ -459,7 +459,7 @@ def create_gradio_interface(agent, mcp_servers):
     
     with gr.Blocks(title="Weather Alerts - User Management") as demo:
         gr.HTML("<h1 style='font-size: 2.5em; margin-bottom: 10px;'>Weather Info and Alerts - Using WeatherInfo_MCP</h1>")
-        gr.Markdown("This app is a simple use case of [WeatherInfo_MCP](https://github.com/Babakjfard/weatherinfo_mcp). Chat with the agent about the current weather of any location inside the United States. Click **Register for Alerts** to sign up for weather alerts on your phone.")
+        gr.Markdown("This app is a simple use case of [WeatherInfo_MCP](https://doi.org/10.31223/X5517Z). Chat with the agent about the current weather of any location inside the United States. Click **Register for Alerts** to sign up for weather alerts on your phone.")
         
         register_btn = gr.Button("Register for Alerts", variant="secondary")
         
