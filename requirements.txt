@@ -1,4 +1,6 @@
-gradio>=4.44.1
+gradio>=4.44.1,<5.0.0
+# Starlette 1.x changed TemplateResponse; Gradio 4.x hits Jinja2 "unhashable type: dict" with it (common on HF Python 3.13).
+starlette>=0.40.0,<1.0.0
 pydantic<2.11.0
 pandas
 huggingface_hub<0.20.0

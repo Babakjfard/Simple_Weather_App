@@ -578,7 +578,13 @@ def main():
 
     # Launch the application
     print("🌐 Launching application...")
-    demo.launch(server_name="0.0.0.0", server_port=7860, share=False)
+    # HF Spaces / proxied envs: Gradio probes localhost via httpx; ensure loopback bypasses HTTP(S)_PROXY.
+    if not os.environ.get("NO_PROXY"):
+        os.environ["NO_PROXY"] = "localhost,127.0.0.1,127.0.0.1/8,::1"
+    if not os.environ.get("no_proxy"):
+        os.environ["no_proxy"] = os.environ["NO_PROXY"]
+    port = int(os.environ.get("PORT", "7860"))
+    demo.launch(server_name="0.0.0.0", server_port=port, share=False)
 
 
 if __name__ == "__main__":
