@@ -200,8 +200,8 @@ def get_alerts(latitude, longitude, location):
             
             return "\n".join(alert_lines)
         else:
-            #return None
-            return "Good news. No alerts found"
+            return None
+            #return "Good news. No alerts found"
             
     except requests.RequestException as e:
         print(f"Error fetching alerts from NWS API: {e}")
